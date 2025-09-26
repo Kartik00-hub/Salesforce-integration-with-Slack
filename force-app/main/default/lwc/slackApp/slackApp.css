@@ -1,0 +1,168 @@
+.slack-container {
+    display: flex;
+    height: 80vh;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+
+.sidebar {
+    width: 260px;
+    background: #220a22;
+    color: #fff;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    ;
+
+}
+
+.workspace-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: white;
+    color: #3f0e40;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    font-size:22px;
+    /* margin: 0 auto 16px auto; */
+}
+
+.accordion-header {
+    cursor: pointer;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display:flex;
+    gap:6px;
+    align-items:center;
+}
+
+.channel {
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 4px;
+}
+.channel:hover {
+    background: rgba(255,255,255,0.08);
+}
+.channels-section {
+margin-top: 20px;
+}
+
+.chat-area {
+    flex: 1;
+    background: #0f1720;
+    color: #ddd;
+    display:flex;
+    flex-direction: column;
+}
+
+.chat-header {
+    padding: 14px;
+    border-bottom: 1px solid #23262a;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.load-more {
+    align-self: center;
+    margin: 8px 0;
+    background: transparent;
+    color: #9aa0a6;
+    border: 1px solid #2b3137;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.messages {
+    padding: 12px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.message {
+    display:flex;
+    margin-bottom: 12px;
+}
+
+.avatar {
+    margin-right: 10px;
+    font-size: 20px;
+}
+
+.msg-body {
+    background: #111417;
+    padding: 8px 10px;
+    border-radius: 8px;
+    max-width: 70%;
+}
+
+.meta {
+    font-size: 12px;
+    color: #9aa0a6;
+    margin-bottom: 4px;
+}
+
+.text {
+    font-size: 14px;
+    color: #e6e6e6;
+}
+
+
+.chat-input {
+    padding: 12px;
+    border-top: 1px solid #23262a;
+    display:flex;
+    gap: 8px;
+    align-items:center;
+    background: #0d1114;
+    position: sticky;
+}
+.chat-input textarea {
+    flex:1;
+    height: 56px;
+    resize:none;
+    padding:8px;
+    border-radius:8px;
+    border: 1px solid #222427;
+    background: #0b0e10;
+    color: #ddd;
+}
+.chat-input button{
+    background: #007a5a;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+}
+.file-upload {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    background: #fff;
+    border-top: 1px solid #ddd;
+    gap: 10px; 
+}
+
+.file-upload lightning-input {
+    flex: 1;
+}
+
+.file-upload button {
+    padding: 8px 16px;
+    border: none;
+    background: #43b581;
+    color: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.file-upload button:hover {
+    background: #369b6c;
+}

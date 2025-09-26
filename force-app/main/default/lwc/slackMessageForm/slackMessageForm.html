@@ -1,0 +1,25 @@
+<!-- slackMessageForm.html -->
+<template>
+    <lightning-card title="Send Slack Message" icon-name="custom:custom63">
+        <div class="slds-p-around_medium">
+            <lightning-input 
+                type="text" 
+                label="Channel" 
+                value={channel} 
+                onchange={handleChannelChange}>
+            </lightning-input>
+
+            <lightning-textarea 
+                label="Message" 
+                value={messageText} 
+                onchange={handleMessageChange}>
+            </lightning-textarea>
+
+            <lightning-button 
+                label="Send to Slack" 
+                variant="brand" 
+                onclick={handleSend}>
+            </lightning-button>
+        </div>
+    </lightning-card>
+</template>

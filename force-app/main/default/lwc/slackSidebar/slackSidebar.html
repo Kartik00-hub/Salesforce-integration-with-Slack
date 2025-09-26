@@ -1,0 +1,112 @@
+<!-- <template>
+    <div class="sidebar">
+     
+        <div class="workspace-header">
+            <span class="workspace-name">Metadologie</span>
+            <span class="settings">⚙️</span>
+        </div>
+
+        <div class="trial-banner">
+            <span>⏳ 27 days left in trial</span>
+        </div>
+
+       
+        <div class="nav-section">
+            <p class="nav-item">🏠 Home</p>
+            <p class="nav-item">💬 DMs</p>
+            <p class="nav-item">📌 Drafts & sent</p>
+            <p class="nav-item">📊 Activity</p>
+        </div>
+
+       
+        <div class="section">
+            <h4>Apps</h4>
+            <ul>
+                <li>🤖 Slackbot</li>
+                <li>🧪 Postman Guided Auth</li>
+                <li>👤 slack meta</li>
+                <li class="add">＋ Add apps</li>
+            </ul>
+        </div>
+
+        
+        <div class="section">
+            <h4>Channels</h4>
+            <ul>
+                <li># all-metadologie</li>
+                <li># general</li>
+                <li># metadologie-it-collab</li>
+                <li># social</li>
+                <li class="add">＋ Add channels</li>
+            </ul>
+        </div>
+
+   
+        <div class="section">
+            <h4>Direct messages</h4>
+            <ul>
+                <li>👩 Sanjana Yadav</li>
+                <li>🧑 kartik.saxena (you)</li>
+                <li class="add">＋ Invite people</li>
+            </ul>
+        </div>
+    </div>
+</template> -->
+
+
+<template>
+    <div class="sidebar">
+       
+        
+      <div class="part1">
+
+        
+      <div class="vertical-nav">
+       
+        <div class="workspace-icon">M</div>
+
+       
+        <div class="nav-item">
+            <span class="icon">🏠</span>
+            <span class="label">Home</span>
+        </div>
+        <div class="nav-item">
+            <span class="icon">💬</span>
+            <span class="label">DMs</span>
+        </div>
+        <div class="nav-item">
+            <span class="icon">🔔</span>
+            <span class="label">Activity</span>
+        </div>
+        <div class="nav-item">
+            <span class="icon">⋯</span>
+            <span class="label">More</span>
+        </div>
+    </div>
+      </div>   
+      <div class="part2">
+        <div class="workspace-header">
+            <span class="workspace-name">Metadologie</span>
+            <span class="settings">⚙️</span>
+        </div>  
+         
+       
+        <div class="section">
+            <h4 class="accordion-header" onclick={toggleChannels}>
+                <span if:false={showChannels}>▶</span>
+                <span if:true={showChannels}>▼</span>
+                Channels
+            </h4>
+            <template if:true={showChannels}>
+                <ul>
+                    <li># all-metadologie</li>
+                    <li># general</li>
+                    <li># metadologie-it-collab</li>
+                    <li># social</li>
+                    <li class="add">＋ Add channels</li>
+                </ul>
+            </template>
+        </div>
+      </div>   
+    </div>
+</template>
