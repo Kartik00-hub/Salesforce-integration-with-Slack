@@ -16,11 +16,11 @@ export default class SlackApp extends LightningElement {
     @track activeChannel = null;
     @track messages = [];
     @track newMessage = '';
-    @track selectedFile;
+    selectedFile;
     // pagination
     nextCursor = null;
     hasMore = false;
-    pageLimit = 10; 
+    pageLimit = 5; 
 
     toggleChannels() {
         this.showChannels = !this.showChannels;
@@ -43,43 +43,46 @@ export default class SlackApp extends LightningElement {
         await this.loadMessages(channelId, null);
     }
 
-   
-    async loadMessages(channelId, cursor) {
-        try {
-            const result = await getSlackMessages({ channel: channelId, limit: this.pageLimit, cursor: cursor });
+   async loadMessages(channelId, cursor) {
+    try {
+        const result = await getSlackMessages({
+            channel: channelId,
+            limit: this.pageLimit,
+            cursor: cursor
+        });
 
-            const rawMessages = result.messages || [];
+        const rawMessages = result.messages || [];
 
-            const mapped = rawMessages.map(m => {
+        const mapped = rawMessages.map(m => {
+            return {
+                id: m.ts,
+                ts: m.ts,
+                author: m.user || m.username || (m.user_profile && m.user_profile.real_name) || 'unknown',
+                text: m.text || '',
+                time: this.formatSlackTs(m.ts),
+                raw: m
+            };
+        });
 
-                return {
-                    id: m.ts,
-                    ts: m.ts,
-                    author: m.user || m.username || (m.user_profile && m.user_profile.real_name) || 'unknown',
-                    text: m.text || '',
-                    time: this.formatSlackTs(m.ts),
-                  
-                    raw: m
-                };
-            });
+        // Prepend older messages so new ones stay at bottom
+        this.messages = [...mapped, ...this.messages];
 
-     
-            this.messages = [...mapped,...this.messages];
+        // ✅ Correct pagination handling
+        this.nextCursor = result.response_metadata?.next_cursor || null;
+        this.hasMore = !!this.nextCursor;
 
-            // pagination
-            this.nextCursor = result.next_cursor || null;
-            this.hasMore = !!result.has_more;
-        } catch (err) {
-            console.error('Error loading messages', err);
-        }
+    } catch (err) {
+        console.error('Error loading messages', err);
     }
+}
+
 
    
-    async loadMoreHandler() {
-        if (!this.nextCursor) return;
-        const channelId = this.channelIds[this.activeChannel];
-        await this.loadMessages(channelId, this.nextCursor);
-    }
+ async loadMoreHandler() {
+    if (!this.nextCursor) return;
+    const channelId = this.channelIds[this.activeChannel];
+    await this.loadMessages(channelId, this.nextCursor);
+}
 
     handleInput(event) {
         this.newMessage = event.target.value;
@@ -134,10 +137,15 @@ export default class SlackApp extends LightningElement {
     async handleUpload() {
         if (!this.selectedFile || !this.activeChannel) return;
         try {
+            const channelId = this.channelIds[this.activeChannel]; 
+                  if (!channelId) {
+            console.error('Missing channel ID mapping for', this.activeChannel);
+            return;
+        }
             await uploadFileToSlack({
                 fileName: this.selectedFile.name,
                 base64Data: await this.readFileAsBase64(this.selectedFile),
-                channel: this.activeChannel
+                channel: channelId 
             });
             alert('File uploaded successfully!');
         } catch (err) {

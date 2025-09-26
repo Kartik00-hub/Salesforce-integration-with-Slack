@@ -13,7 +13,7 @@ public with sharing class SlackIntegrationController {
             req.setEndpoint('callout:Slack23/chat.postMessage');
             req.setMethod('POST');
             req.setHeader('Content-Type', 'application/json; charset=utf-8');
-            // req.setHeader('Authorization', 'Bearer <REDACTED_SLACK_TOKEN>'); // <-- your bot token
+
 
            
             Map<String, Object> bodyMap = new Map<String, Object>();
@@ -96,6 +96,50 @@ public with sharing class SlackIntegrationController {
         }
     }
 
+//     @AuraEnabled(cacheable=false)
+// public static Map<String, Object>getSlackMessages(String channel, Integer maxlimit, String cursor) {
+//     try {
+//         Http http = new Http();
+//         HttpRequest req = new HttpRequest();
+
+//         // Use Named Credential for Slack API
+//         String endpoint = 'callout:Slack23/conversations.history?channel=' + channel + '&limit=' + maxlimit;
+//         if (cursor != null && cursor != '') {
+//             endpoint += '&cursor=' + EncodingUtil.urlEncode(cursor, 'UTF-8');
+//         }
+
+//         req.setEndpoint(endpoint);
+//         req.setMethod('GET');
+//         req.setHeader('Content-Type', 'application/json; charset=utf-8');
+        
+
+//         HttpResponse res = http.send(req);
+
+//         if (res.getStatusCode() != 200) {
+//             System.debug('Slack API Error: ' + res.getBody());
+//             throw new AuraHandledException('Slack API call failed: ' + res.getBody());
+//         }
+
+//         Map<String, Object> result = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+
+//         // Build return map with messages, has_more, and next_cursor
+//         Map<String, Object> responseMap = new Map<String, Object>();
+//         responseMap.put('messages', result.get('messages'));
+//         responseMap.put('has_more', result.get('has_more'));
+//         if (result.containsKey('response_metadata')) {
+//             Map<String, Object> metadata = (Map<String, Object>) result.get('response_metadata');
+//             responseMap.put('next_cursor', metadata.get('next_cursor'));
+//         } else {
+//             responseMap.put('next_cursor', null);
+//         }
+
+//         return responseMap;
+
+//     } catch (Exception e) {
+//         throw new AuraHandledException('Error fetching Slack messages: ' + e.getMessage());
+//     }
+// }
+
     @AuraEnabled
 public static void uploadFileToSlack(String fileName, String base64Data, String channel) {
     try {
@@ -104,7 +148,7 @@ public static void uploadFileToSlack(String fileName, String base64Data, String 
 
         req.setEndpoint('callout:Slack23/files.upload'); 
         req.setMethod('POST');
-        req.setHeader('Authorization', 'Bearer <REDACTED_SLACK_TOKEN>');
+      
         req.setHeader('Content-Type', 'multipart/form-data; boundary=boundary');
 
         Blob fileBlob = EncodingUtil.base64Decode(base64Data);
