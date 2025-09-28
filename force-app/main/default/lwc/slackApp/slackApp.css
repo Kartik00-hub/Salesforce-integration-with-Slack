@@ -171,3 +171,18 @@ margin-top: 20px;
 .file-upload button:hover {
     background: #369b6c;
 }
+
+.file-attachment {
+    margin-top: 4px;
+    font-size: 0.9rem;
+    color: #1264a3;
+}
+
+.file-attachment a {
+    text-decoration: none;
+    color: inherit;
+}
+
+.file-attachment a:hover {
+    text-decoration: underline;
+}

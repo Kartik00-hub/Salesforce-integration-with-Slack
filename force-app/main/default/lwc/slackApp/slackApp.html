@@ -29,33 +29,55 @@
                 </template>
 
                 <div class="messages">
+                    <template if:true={loadingMore}>
+                        <div class="loading">Loading more messages…</div>
+                    </template>
+
                     <template for:each={messages} for:item="msg">
                         <div key={msg.id} class="message">
                             <div class="avatar">👤</div>
                             <div class="msg-body">
                                 <div class="meta">
                                     <span class="author">{msg.author}</span>
-                                    <span class="time"> {msg.time}</span>
+                                    <span class="time">{msg.time}</span>
                                 </div>
                                 <div class="text">{msg.text}</div>
+
+                                <!-- File attachments -->
+                                <template if:true={msg.files}>
+                                    <template for:each={msg.files} for:item="file">
+                                        <div key={file.id} class="file-attachment">
+                                            📎 <a href={file.url} target="_blank">{file.name}</a>
+                                        </div>
+                                    </template>
+                                </template>
                             </div>
                         </div>
                     </template>
+
                 </div>
 
                 <div class="chat-input">
-                   <textarea placeholder="Message #{activeChannel}"
-          oninput={handleInput}
-          onkeydown={handleKeyPress}></textarea>
+                    <textarea placeholder="Message #{activeChannel}" oninput={handleInput}
+                        onkeydown={handleKeyPress}></textarea>
 
                     <button onclick={sendMessage}>Send</button>
                 </div>
                 <div class="file-upload">
-                    <lightning-input type="file"
-                                     label="Upload File"
-                                     onchange={handleFileChange}></lightning-input>
+                    <lightning-input type="file" label="Upload File" onchange={handleFileChange}></lightning-input>
                     <button onclick={handleUpload}>Upload</button>
                 </div>
+                <template if:true={pendingAttachments}>
+                    <div class="pending-attachments">
+                        <strong>Attachments:</strong>
+                        <template for:each={pendingAttachments} for:item="att">
+                            <div key={att.id} class="pending-attachment">
+                                📎 <a href={att.url} target="_blank">{att.name}</a>
+                                <button data-id={att.id} onclick={removePendingAttachment}>Remove</button>
+                            </div>
+                        </template>
+                    </div>
+                </template>
             </template>
 
             <template if:false={activeChannel}>
