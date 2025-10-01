@@ -1,11 +1,9 @@
-// ...existing code...
+
 
 public with sharing class SlackIntegrationController {
     
     @AuraEnabled
-    // Removed @future so this method can be invoked directly from LWC/Aura.
-    // Future methods are not callable from the client and would cause the
-    // frontend to fail when awaiting the result.
+    
     public static void sendSlackMessage(String text, String channel) {
         try {
             Http http = new Http();
@@ -86,8 +84,7 @@ public with sharing class SlackIntegrationController {
 
             Boolean hasMore = slackResp.containsKey('has_more') ? (Boolean) slackResp.get('has_more') : false;
 
-            // Include response_metadata.next_cursor so the frontend code that
-            // inspects result.response_metadata?.next_cursor continues to work.
+          
             Map<String, Object> respMetaOut = new Map<String, Object>{'next_cursor' => nextCursor};
 
             Map<String, Object> result = new Map<String, Object>{
@@ -186,14 +183,13 @@ public with sharing class SlackIntegrationController {
             throw new AuraHandledException('File upload failed: ' + res.getBody());
         }
 
-        // Parse Slack response and return file metadata to the caller
         Map<String, Object> slackResp = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
         Map<String, Object> result = new Map<String, Object>();
         String fileId = null;
         if (slackResp.containsKey('file')) {
             Map<String, Object> fileMap = (Map<String, Object>) slackResp.get('file');
             fileId = fileMap.containsKey('id') ? (String) fileMap.get('id') : null;
-            // prefer permalink_public if available, otherwise url_private
+           
             String url = fileMap.containsKey('permalink_public') ? (String) fileMap.get('permalink_public') : null;
             if (url == null && fileMap.containsKey('permalink')) url = (String) fileMap.get('permalink');
             if (url == null && fileMap.containsKey('url_private')) url = (String) fileMap.get('url_private');
@@ -202,7 +198,7 @@ public with sharing class SlackIntegrationController {
             result.put('name', fileMap.containsKey('name') ? fileMap.get('name') : fileName);
         }
 
-        // If we don't have a public permalink, request Slack to create one
+     
         if (fileId != null && (result.get('url') == null)) {
             try {
                 HttpRequest req2 = new HttpRequest();
@@ -220,7 +216,7 @@ public with sharing class SlackIntegrationController {
                     }
                 }
             } catch (Exception ex) {
-                // don't block the upload success if public permalink creation fails
+                
                 System.debug('Failed to create public permalink: ' + ex.getMessage());
             }
         }
@@ -246,7 +242,7 @@ public with sharing class SlackIntegrationController {
             bodyMap.put('text', text);
 
             if (attachmentsJson != null && attachmentsJson.trim().length() > 0) {
-                // attachmentsJson should be a JSON array string; deserialize to include as structured attachments
+            
                 Object attachmentsObj = JSON.deserializeUntyped(attachmentsJson);
                 bodyMap.put('attachments', attachmentsObj);
             }
@@ -278,7 +274,7 @@ public with sharing class SlackIntegrationController {
             req.setHeader('Content-Type', 'application/json; charset=utf-8');
 
             Map<String, Object> bodyMap = new Map<String, Object>();
-            // pass actual variables (previously used literal strings)
+     
             bodyMap.put('channel', channel);
             bodyMap.put('ts', ts);
             String body= JSON.serialize(bodyMap);

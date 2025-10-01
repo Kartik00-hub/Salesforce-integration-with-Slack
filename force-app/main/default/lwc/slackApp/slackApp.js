@@ -1,4 +1,5 @@
 import { LightningElement, track } from 'lwc';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getSlackMessages from '@salesforce/apex/SlackIntegrationController.getSlackMessages';
 import sendSlackMessage from '@salesforce/apex/SlackIntegrationController.sendSlackMessage';
 import uploadFileToSlack from '@salesforce/apex/SlackIntegrationController.uploadFileToSlack';
@@ -48,19 +49,18 @@ export default class SlackApp extends LightningElement {
         }
 
         await this.loadMessages(channelId, null);
-        // After messages are loaded, ensure the view scrolls to the bottom
-        // so the newest messages are visible.
+        
         this.scrollToBottom();
-        // Attach scroll listener for infinite-scroll (load older messages)
+     
         this.setupScrollListener();
     }
 
     async loadMessages(channelId, cursor) {
         try {
-            // If we're loading older messages (cursor != null) show loader
+           
             if (cursor) this.loadingMore = true;
 
-            // Indicate loading when fetching older messages via pagination
+           
             this.loadingMore = true;
 
             const result = await getSlackMessages({
@@ -102,16 +102,13 @@ export default class SlackApp extends LightningElement {
             const ordered = Array.isArray(mapped) ? mapped.reverse() : mapped;
 
             if (cursor) {
-                // We're loading older messages to prepend. Preserve scroll
-                // position: record previous scrollHeight, prepend, then
-                // restore scrollTop so user stays pointed at same message.
+                
                 const container = this.template.querySelector('.messages');
                 const prevScrollHeight = container ? container.scrollHeight : null;
 
                 this.messages = [...ordered, ...this.messages];
 
-                // Allow DOM to update, then adjust scrollTop to keep viewport
-                // stable (new scrollHeight - previous gives added height).
+              
                 setTimeout(() => {
                     if (container && prevScrollHeight != null) {
                         const added = container.scrollHeight - prevScrollHeight;
@@ -120,19 +117,19 @@ export default class SlackApp extends LightningElement {
                     this.loadingMore = false;
                 }, 0);
             } else {
-                // Initial load or refresh: prepend older messages normally
+            
                 this.messages = [...ordered, ...this.messages];
                 this.loadingMore = false;
             }
 
-            // ✅ Correct pagination handling
+           
             this.nextCursor = (result.response_metadata && result.response_metadata.next_cursor) ? result.response_metadata.next_cursor : result.next_cursor;
             this.hasMore = !!this.nextCursor;
 
-            // finished loading older messages
+            
             this.loadingMore = false;
 
-            // restore scroll position if we were loading older messages
+           
             if (cursor) {
                 // keep viewport stable: after prepending, set scrollTop so the
                 // first previously-visible message stays in view. We'll wait
@@ -140,12 +137,12 @@ export default class SlackApp extends LightningElement {
                 requestAnimationFrame(() => {
                     const container = this.template.querySelector('.messages');
                     if (container) {
-                        // bring the scroll position down by the height difference
+                        
                         container.scrollTop = container.scrollHeight - this._previousScrollHeight;
                     }
                 });
             } else {
-                // initial load — scroll to bottom
+           
                 this.scrollToBottom();
             }
 
@@ -166,23 +163,21 @@ export default class SlackApp extends LightningElement {
         await this.loadMessages(channelId, this.nextCursor);
     }
 
-    // Setup a scroll listener on the messages container to detect scroll-to-top
-    // and automatically fetch older messages when available.
     setupScrollListener() {
-        // Remove existing listener first (defensive)
+       
         const container = this.template.querySelector('.messages');
         if (!container) return;
 
-        // attach a named handler to allow removal if needed
+       
         if (this._boundScrollHandler) {
             container.removeEventListener('scroll', this._boundScrollHandler);
         }
 
         this._boundScrollHandler = (ev) => {
             const el = ev.target;
-            // If scrolled to top (or near top) and we have more pages, load more
+           
             if (el.scrollTop <= 10 && this.hasMore && !this.loadingMore) {
-                // call loadMessages with nextCursor to fetch older messages
+      
                 this.loadMessages(this.channelIds[this.activeChannel], this.nextCursor);
             }
         };
@@ -191,7 +186,12 @@ export default class SlackApp extends LightningElement {
     }
 
     handleInput(event) {
-        this.newMessage = event.target.value;
+       
+        if (this.editingMessageId) {
+            this.editingText = event.target.value;
+        } else {
+            this.newMessage = event.target.value;
+        }
     }
 
     async sendMessage() {
@@ -207,7 +207,7 @@ export default class SlackApp extends LightningElement {
                     { ts: String(Date.now()), user: 'You', text: this.newMessage, time: 'Now', files: this.pendingAttachments }
                 ];
 
-                // clear pending attachments after successful send
+               
                 this.pendingAttachments = [];
             } else {
                 await sendSlackMessage({ text: this.newMessage, channel: channelId });
@@ -220,7 +220,9 @@ export default class SlackApp extends LightningElement {
 
             alert('Message sent to Slack!');
             this.newMessage = '';
-            // scroll to bottom after render
+           
+            this.clearComposer();
+            
             this.scrollToBottom();
 
 
@@ -243,11 +245,26 @@ export default class SlackApp extends LightningElement {
     handleKeyPress(evt) {
         if (evt.key === 'Enter' && !evt.shiftKey) {
             evt.preventDefault();
-            this.sendMessage();
+          
+            if (this.editingMessageId) {
+                this.saveEdit();
+            } else {
+                this.sendMessage();
+            }
         }
     }
     handleFileChange(event) {
         this.selectedFile = event.target.files[0];
+       
+        if (this.selectedFile) {
+     
+            this.handleUpload();
+        }
+    }
+
+    triggerFilePicker() {
+        const input = this.template.querySelector('.hidden-file-input');
+        if (input) input.click();
     }
 
     removePendingAttachment(event) {
@@ -259,24 +276,32 @@ export default class SlackApp extends LightningElement {
     startEdit(event) {
         const ts = event.currentTarget.dataset.ts;
         if (!ts) return;
-        // mark message as editing
+       
         this.editingMessageId = ts;
         const msg = this.messages.find(m => (m.ts || m.id) === ts);
         this.editingText = msg ? (msg.text || '') : '';
         if (msg) msg._editing = true;
+       
+        this.newMessage = '';
+        setTimeout(() => {
+            const ta = this.template.querySelector('.chat-input textarea');
+            if (ta) ta.focus();
+            // ensure the DOM value matches the editingText we just set
+            this.updateComposerDom();
+        }, 0);
     }
 
     onEditInput(event) {
         this.editingText = event.target.value;
     }
 
-    async saveEdit(event) {
-        const ts = event.currentTarget.dataset.ts;
+    async saveEdit() {
+        const ts = this.editingMessageId;
         if (!ts) return;
         const channelId = this.channelIds[this.activeChannel];
         try {
             await EditMessage({ channel: channelId, ts: ts, newText: this.editingText });
-            // update local message
+           
             this.messages = this.messages.map(m => {
                 if ((m.ts || m.id) === ts) {
                     return { ...m, text: this.editingText, _editing: false };
@@ -285,6 +310,8 @@ export default class SlackApp extends LightningElement {
             });
             this.editingMessageId = null;
             this.editingText = '';
+         
+            this.clearComposer();
             this.showToast('Updated', 'Message updated on Slack', 'success');
         } catch (err) {
             console.error('Edit failed', err);
@@ -293,12 +320,14 @@ export default class SlackApp extends LightningElement {
         }
     }
 
-    cancelEdit(event) {
-        const ts = event.currentTarget.dataset.ts;
+    cancelEdit() {
+        const ts = this.editingMessageId;
         if (!ts) return;
         this.messages = this.messages.map(m => ((m.ts || m.id) === ts) ? { ...m, _editing: false } : m);
         this.editingMessageId = null;
         this.editingText = '';
+    
+        this.clearComposer();
     }
 
     async handleUpload() {
@@ -324,7 +353,7 @@ export default class SlackApp extends LightningElement {
             });
 
             if (meta) {
-                // meta may contain id, url, name
+                
                 this.pendingAttachments = [...this.pendingAttachments, { id: meta.id, name: meta.name || this.selectedFile.name, url: meta.url }];
             }
 
@@ -361,9 +390,7 @@ export default class SlackApp extends LightningElement {
         });
     }
 
-    // Scroll helper: ensures the .messages container is scrolled to the bottom
-    // after the DOM updates. Uses requestAnimationFrame with a small fallback
-    // so it works consistently in LWC render cycles.
+   
     scrollToBottom() {
         const run = () => {
             const container = this.template.querySelector('.messages');
@@ -382,19 +409,41 @@ export default class SlackApp extends LightningElement {
             setTimeout(run, 0);
         }
     }
+
+    // Keep the composer textarea DOM in sync with component state. When
+    // editingMessageId is set, the textarea should show editingText; otherwise
+    // it shows newMessage. This is necessary because LWC templates don't
+    // automatically bind textarea value to tracked fields.
+    updateComposerDom() {
+        const ta = this.template.querySelector('.chat-input textarea');
+        if (!ta) return;
+        if (this.editingMessageId) {
+            ta.value = this.editingText || '';
+        } else {
+            ta.value = this.newMessage || '';
+        }
+    }
+
+    // Clear the composer after sending a message (not when entering edit).
+    clearComposer() {
+        this.newMessage = '';
+        this.editingText = '';
+        const ta = this.template.querySelector('.chat-input textarea');
+        if (ta) ta.value = '';
+    }
    async handleDelete(event) {
     // read ts from the clicked button (use currentTarget)
     const ts = event.currentTarget.dataset.ts;
     if (!ts) return;
 
-    // ensure channel id exists
+  
     const channelId = this.channelIds[this.activeChannel];
     if (!channelId) {
       this.showToast('Error', 'Channel not selected or mapping missing.', 'error');
       return;
     }
 
-    // confirm before deleting
+  
     if (!confirm('Are you sure you want to delete this message?')) return;
 
     try {
@@ -417,6 +466,5 @@ export default class SlackApp extends LightningElement {
     this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
   }
 
-  // ... rest of your class methods ...
 
 }

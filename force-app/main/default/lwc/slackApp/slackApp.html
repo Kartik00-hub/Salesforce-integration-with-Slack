@@ -44,14 +44,7 @@
                                        <button class="edit-btn" data-id={msg.id} data-ts={msg.ts} onclick={startEdit}>✏️</button>
                                 </div>
                                 <div class="text">
-                                    <template if:true={msg._editing}>
-                                        <textarea class="edit-input" oninput={onEditInput}>{editingText}</textarea>
-                                        <button onclick={saveEdit} data-ts={msg.ts}>Save</button>
-                                        <button onclick={cancelEdit} data-ts={msg.ts}>Cancel</button>
-                                    </template>
-                                    <template if:false={msg._editing}>
-                                        {msg.text}
-                                    </template>
+                                    {msg.text}
                                 </div>
 
                                 <!-- File attachments -->
@@ -69,14 +62,18 @@
                 </div>
 
                 <div class="chat-input">
-                    <textarea placeholder="Message #{activeChannel}" oninput={handleInput}
-                        onkeydown={handleKeyPress}></textarea>
+                    <button class="attach-btn" title="Attach file" onclick={triggerFilePicker}>+</button>
+                    <input type="file" class="hidden-file-input" onchange={handleFileChange} />
 
-                    <button onclick={sendMessage}>Send</button>
-                </div>
-                <div class="file-upload">
-                    <lightning-input type="file" label="Upload File" onchange={handleFileChange}></lightning-input>
-                    <button onclick={handleUpload}>Upload</button>
+                    <textarea placeholder="Message #{activeChannel}" oninput={handleInput} onkeydown={handleKeyPress}></textarea>
+
+                    <template if:true={editingMessageId}>
+                        <button onclick={saveEdit}>Update</button>
+                        <button onclick={cancelEdit}>Cancel</button>
+                    </template>
+                    <template if:false={editingMessageId}>
+                        <button onclick={sendMessage}>Send</button>
+                    </template>
                 </div>
                 <template if:true={pendingAttachments}>
                     <div class="pending-attachments">
