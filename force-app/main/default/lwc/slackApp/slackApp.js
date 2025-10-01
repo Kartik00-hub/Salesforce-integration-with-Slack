@@ -3,6 +3,8 @@ import getSlackMessages from '@salesforce/apex/SlackIntegrationController.getSla
 import sendSlackMessage from '@salesforce/apex/SlackIntegrationController.sendSlackMessage';
 import uploadFileToSlack from '@salesforce/apex/SlackIntegrationController.uploadFileToSlack';
 import sendSlackMessageWithAttachments from '@salesforce/apex/SlackIntegrationController.sendSlackMessageWithAttachments';
+import EditMessage from '@salesforce/apex/SlackIntegrationController.EditMessage';
+import DeleteMessage from '@salesforce/apex/SlackIntegrationController.DeleteMessage';
 export default class SlackApp extends LightningElement {
     @track channels = ['all-metadologie', 'general', 'metadologie-it-collab', 'social'];
 
@@ -19,6 +21,8 @@ export default class SlackApp extends LightningElement {
     @track newMessage = '';
     @track loadingMore = false;
     @track pendingAttachments = [];
+    @track editingMessageId = null;
+    @track editingText = '';
     selectedFile;
     // pagination
     nextCursor = null;
@@ -252,6 +256,51 @@ export default class SlackApp extends LightningElement {
         this.pendingAttachments = this.pendingAttachments.filter(a => a.id !== id);
     }
 
+    startEdit(event) {
+        const ts = event.currentTarget.dataset.ts;
+        if (!ts) return;
+        // mark message as editing
+        this.editingMessageId = ts;
+        const msg = this.messages.find(m => (m.ts || m.id) === ts);
+        this.editingText = msg ? (msg.text || '') : '';
+        if (msg) msg._editing = true;
+    }
+
+    onEditInput(event) {
+        this.editingText = event.target.value;
+    }
+
+    async saveEdit(event) {
+        const ts = event.currentTarget.dataset.ts;
+        if (!ts) return;
+        const channelId = this.channelIds[this.activeChannel];
+        try {
+            await EditMessage({ channel: channelId, ts: ts, newText: this.editingText });
+            // update local message
+            this.messages = this.messages.map(m => {
+                if ((m.ts || m.id) === ts) {
+                    return { ...m, text: this.editingText, _editing: false };
+                }
+                return m;
+            });
+            this.editingMessageId = null;
+            this.editingText = '';
+            this.showToast('Updated', 'Message updated on Slack', 'success');
+        } catch (err) {
+            console.error('Edit failed', err);
+            const msg = (err && err.body && err.body.message) ? err.body.message : 'Failed to update message';
+            this.showToast('Error', msg, 'error');
+        }
+    }
+
+    cancelEdit(event) {
+        const ts = event.currentTarget.dataset.ts;
+        if (!ts) return;
+        this.messages = this.messages.map(m => ((m.ts || m.id) === ts) ? { ...m, _editing: false } : m);
+        this.editingMessageId = null;
+        this.editingText = '';
+    }
+
     async handleUpload() {
         if (!this.selectedFile || !this.activeChannel) return;
         try {
@@ -333,4 +382,41 @@ export default class SlackApp extends LightningElement {
             setTimeout(run, 0);
         }
     }
+   async handleDelete(event) {
+    // read ts from the clicked button (use currentTarget)
+    const ts = event.currentTarget.dataset.ts;
+    if (!ts) return;
+
+    // ensure channel id exists
+    const channelId = this.channelIds[this.activeChannel];
+    if (!channelId) {
+      this.showToast('Error', 'Channel not selected or mapping missing.', 'error');
+      return;
+    }
+
+    // confirm before deleting
+    if (!confirm('Are you sure you want to delete this message?')) return;
+
+    try {
+      await DeleteMessage({ channel: channelId, ts: ts });
+
+      // remove message locally
+      this.messages = this.messages.filter(m => (m.ts || m.id) !== ts);
+
+      this.showToast('Deleted', 'Message deleted from Slack', 'success');
+
+    } catch (err) {
+      console.error('Delete failed', err);
+      // show error toast (err.body?.message may exist)
+      const msg = (err && err.body && err.body.message) ? err.body.message : 'Failed to delete message';
+      this.showToast('Error', msg, 'error');
+    }
+  }
+
+  showToast(title, message, variant='info') {
+    this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
+  }
+
+  // ... rest of your class methods ...
+
 }

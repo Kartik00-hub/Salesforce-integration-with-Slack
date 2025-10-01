@@ -40,8 +40,19 @@
                                 <div class="meta">
                                     <span class="author">{msg.author}</span>
                                     <span class="time">{msg.time}</span>
+                                       <button class="delete-btn" data-ts={msg.ts} onclick={handleDelete}>🗑</button>
+                                       <button class="edit-btn" data-id={msg.id} data-ts={msg.ts} onclick={startEdit}>✏️</button>
                                 </div>
-                                <div class="text">{msg.text}</div>
+                                <div class="text">
+                                    <template if:true={msg._editing}>
+                                        <textarea class="edit-input" oninput={onEditInput}>{editingText}</textarea>
+                                        <button onclick={saveEdit} data-ts={msg.ts}>Save</button>
+                                        <button onclick={cancelEdit} data-ts={msg.ts}>Cancel</button>
+                                    </template>
+                                    <template if:false={msg._editing}>
+                                        {msg.text}
+                                    </template>
+                                </div>
 
                                 <!-- File attachments -->
                                 <template if:true={msg.files}>

@@ -267,6 +267,70 @@ public with sharing class SlackIntegrationController {
             throw new AuraHandledException('Error sending Slack message: ' + e.getMessage());
         }
     }
+    @AuraEnabled
+    public static void DeleteMessage(String channel, String ts){
+        try {
+           Http http = new Http();
+            HttpRequest req = new HttpRequest();
+
+            req.setEndpoint('callout:Slack23/chat.delete');
+            req.setMethod('POST');
+            req.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+            Map<String, Object> bodyMap = new Map<String, Object>();
+            // pass actual variables (previously used literal strings)
+            bodyMap.put('channel', channel);
+            bodyMap.put('ts', ts);
+            String body= JSON.serialize(bodyMap);
+            System.debug(body);
+            req.setBody(body);
+
+            HttpResponse res = http.send(req);
+            // Slack returns 200 even for logical errors; inspect body for ok flag.
+            Map<String, Object> slackResp = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+            Boolean ok = slackResp.containsKey('ok') ? (Boolean) slackResp.get('ok') : false;
+            if (!ok) {
+                String err = slackResp.containsKey('error') ? (String) slackResp.get('error') : 'unknown_error';
+                System.debug('Slack delete error: ' + res.getBody());
+                throw new AuraHandledException('Slack API delete failed: ' + err);
+            }
+            System.debug('Slack delete success: ' + res.getBody());
+            
+        } catch (Exception e) {
+            throw new AuraHandledException(e.getMessage());
+        }
+    }
+
+    @AuraEnabled
+    public static void EditMessage(String channel, String ts, String newText) {
+        try {
+            Http http = new Http();
+            HttpRequest req = new HttpRequest();
+
+            req.setEndpoint('callout:Slack23/chat.update');
+            req.setMethod('POST');
+            req.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+            Map<String, Object> bodyMap = new Map<String, Object>();
+            bodyMap.put('channel', channel);
+            bodyMap.put('ts', ts);
+            bodyMap.put('text', newText);
+
+            String body = JSON.serialize(bodyMap);
+            req.setBody(body);
+
+            HttpResponse res = http.send(req);
+            Map<String, Object> slackResp = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+            Boolean ok = slackResp.containsKey('ok') ? (Boolean) slackResp.get('ok') : false;
+            if (!ok) {
+                String err = slackResp.containsKey('error') ? (String) slackResp.get('error') : 'unknown_error';
+                throw new AuraHandledException('Slack API update failed: ' + err);
+            }
+
+        } catch (Exception e) {
+            throw new AuraHandledException('Error editing Slack message: ' + e.getMessage());
+        }
+    }
 
     
 

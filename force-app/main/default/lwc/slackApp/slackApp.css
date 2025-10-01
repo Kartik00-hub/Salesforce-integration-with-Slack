@@ -186,3 +186,15 @@ margin-top: 20px;
 .file-attachment a:hover {
     text-decoration: underline;
 }
+.delete-btn {
+    border: none;
+    background: transparent;
+    color: #999;
+    cursor: pointer;
+    margin-left: 8px;
+    font-size: 0.9rem;
+}
+
+.delete-btn:hover {
+    color: red;
+}
