@@ -99,11 +99,29 @@
             </h4>
             <template if:true={showChannels}>
                 <ul>
-                    <li># all-metadologie</li>
-                    <li># general</li>
-                    <li># metadologie-it-collab</li>
-                    <li># social</li>
-                    <li class="add">＋ Add channels</li>
+                    <template for:each={channels} for:item="ch">
+                        <li key={ch} data-name={ch} onclick={onChannelClick}># {ch}</li>
+                    </template>
+                    <li class="add" onclick={onAddClick} data-id="add-channel">＋ Add channels</li>
+                    <template if:true={showAddInput}>
+                        <li class="add-input">
+                            <input
+                                class="new-channel"
+                                placeholder="new-channel-name"
+                                aria-label="New channel name"
+                                value={newChannelName}
+                                oninput={onNewChannelInput}
+                                onkeydown={onNewChannelKeyDown}
+                            />
+                            <template if:true={creating}>
+                                <button type="button" class="create-btn" disabled>Creating...</button>
+                            </template>
+                            <template if:false={creating}>
+                                <button type="button" class="create-btn" onclick={createChannel}>Create</button>
+                            </template>
+                            <button type="button" class="cancel-btn" onclick={cancelCreate} disabled={creating}>Cancel</button>
+                        </li>
+                    </template>
                 </ul>
             </template>
         </div>

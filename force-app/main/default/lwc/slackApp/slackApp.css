@@ -1,22 +1,37 @@
 .slack-container {
     display: flex;
-    height: 80vh;
+    height: 80vh; /* full viewport height */
     font-family: 'Segoe UI', sans-serif;
-margin: 0;
+    margin: 0;
     box-sizing: border-box;
+    align-items: stretch; /* ensure children stretch to same height */
+    overflow: hidden; /* prevent page overflow from inner padding */
+}
+
+/* Ensure child LWC hosts participate in the layout */
+c-slack-sidebar {
+    width: 260px;
+    display: block;
+    height: 100%;
+}
+
+c-slack-chat-area {
+    flex: 1;
+    display: block;
+    height: 100%;
 }
 
 
 .sidebar {
     width: 260px;
-    background: #220a22;
+    background: #050205;
     color: #fff;
     padding: 16px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    ;
-
+    height: 100%;
+    overflow: auto; /* allow sidebar to scroll if content exceeds height */
 }
 
 .workspace-logo {
@@ -56,7 +71,8 @@ margin-top: 20px;
 }
 
 .chat-area {
-    flex: 1;
+    flex: 1 1 auto;
+    height: 100%;
     background: #0f1720;
     color: #ddd;
     display:flex;
@@ -124,6 +140,7 @@ margin-top: 20px;
     gap: 8px;
     align-items:center;
     background: #0d1114;
+}
     /* position: absolute;
     bottom: 0; */
 
@@ -143,7 +160,6 @@ margin-top: 20px;
 }
 .hidden-file-input {
     display: none;
-}
 }
 .chat-input textarea {
     flex:1;

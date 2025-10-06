@@ -187,3 +187,47 @@
     color: #bbb;
     font-style: italic;
 }
+.add-input{
+     padding: 8px 12px;
+    border-top: 1px solid rgba(255,255,255,0.04);
+    display:flex;
+    gap: 8px;
+    align-items:center;
+    background: transparent;
+    color: #fff;
+    width: calc(100% - 24px);
+    box-sizing: border-box;
+}
+
+.add-input .new-channel {
+    flex: 1 1 auto;
+    padding: 6px 8px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #fff;
+    border-radius: 4px;
+    outline: none;
+}
+.add-input .new-channel::placeholder {
+    color: rgba(255,255,255,0.5);
+}
+.add-input .new-channel:focus {
+    border-color: rgba(255,255,255,0.18);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+}
+.add-input button {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.add-input .create-btn {
+    background: linear-gradient(180deg, rgba(124,58,237,0.95), rgba(88,28,183,0.95));
+    border: none;
+}
+.add-input .cancel-btn {
+    opacity: 0.8;
+}
+.add-input button:hover { opacity: 0.95; }

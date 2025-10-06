@@ -1,24 +1,6 @@
 <template>
     <div class="slack-container">
-        <div class="sidebar">
-            <div class="workspace-logo">M</div>
-
-            <div class="channels-section">
-                <div class="accordion-header" onclick={toggleChannels}>
-                    <span if:true={showChannels}>▼</span>
-                    <span if:false={showChannels}>▶</span>
-                    Channels
-                </div>
-
-                <template if:true={showChannels}>
-                    <template for:each={channels} for:item="ch">
-                        <div key={ch} class="channel" data-name={ch} onclick={handleChannelClick}>
-                            #{ch}
-                        </div>
-                    </template>
-                </template>
-            </div>
-        </div>
+    <c-slack-sidebar channels={channels} onchannelselect={handleChannelClick} onchannelcreated={handleChannelCreated} onshowtoast={handleShowToast}></c-slack-sidebar>
 
         <div class="chat-area">
             <template if:true={activeChannel}>
@@ -86,10 +68,6 @@
                         </template>
                     </div>
                 </template>
-            </template>
-
-            <template if:false={activeChannel}>
-                <div class="empty">Select a channel to view messages</div>
             </template>
         </div>
     </div>

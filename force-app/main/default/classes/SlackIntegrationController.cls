@@ -2,6 +2,48 @@
 
 public with sharing class SlackIntegrationController {
     
+     @AuraEnabled
+    public static List<Map<String, Object>> listConversations() {
+         try {
+        Http http = new Http();
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint('callout:Slack23/conversations.list?exclude_archived=true&types=public_channel,private_channel');
+        req.setMethod('GET');
+        req.setHeader('Accept', 'application/json');
+
+        HttpResponse res = http.send(req);
+
+        if (res.getStatusCode() != 200) {
+            throw new AuraHandledException('Slack API call failed: ' + res.getBody());
+        }
+
+        Map<String, Object> slackResp = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+        Boolean ok = slackResp.containsKey('ok') ? (Boolean) slackResp.get('ok') : false;
+        if (!ok) {
+            String err = slackResp.containsKey('error') ? (String) slackResp.get('error') : 'unknown_error';
+            throw new AuraHandledException('Slack error: ' + err);
+        }
+
+        List<Object> channelsRaw = (List<Object>) slackResp.get('channels');
+        List<Map<String, String>> result = new List<Map<String, String>>();
+
+        for (Object c : channelsRaw) {
+            Map<String, Object> ch = (Map<String, Object>) c;
+            result.add(new Map<String, String>{
+                'name' => (String) ch.get('name'),
+                'id' => (String) ch.get('id')
+            });
+        }
+
+        return result;
+
+    } catch (Exception e) {
+        throw new AuraHandledException('Error fetching channels: ' + e.getMessage());
+    }
+    }
+
+
+
     @AuraEnabled
     
     public static void sendSlackMessage(String text, String channel) {
@@ -93,6 +135,7 @@ public with sharing class SlackIntegrationController {
                 'next_cursor' => nextCursor,
                 'response_metadata' => respMetaOut
             };
+            
 
             return result;
         } catch (Exception e) {
@@ -327,6 +370,111 @@ public with sharing class SlackIntegrationController {
             throw new AuraHandledException('Error editing Slack message: ' + e.getMessage());
         }
     }
+
+    @AuraEnabled
+    public static void renameConversation(String channel, String newName) {
+        try {
+            Http http = new Http();
+            HttpRequest req = new HttpRequest();
+
+            req.setEndpoint('callout:Slack23/conversations.rename');
+            req.setMethod('POST');
+            req.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+            Map<String, Object> bodyMap = new Map<String, Object>();
+            bodyMap.put('channel', channel);
+            bodyMap.put('name', newName);
+
+            String body = JSON.serialize(bodyMap);
+            req.setBody(body);
+
+            HttpResponse res = http.send(req);
+
+            if (res.getStatusCode() != 200) {
+                System.debug('Slack rename error: ' + res.getBody());
+                throw new AuraHandledException('Slack API call failed: ' + res.getBody());
+            }
+
+            Map<String, Object> slackResp = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+            Boolean ok = slackResp.containsKey('ok') ? (Boolean) slackResp.get('ok') : false;
+            if (!ok) {
+                String err = slackResp.containsKey('error') ? (String) slackResp.get('error') : 'unknown_error';
+                throw new AuraHandledException('Slack error: ' + err);
+            }
+
+        } catch (Exception e) {
+            throw new AuraHandledException('Error renaming Slack conversation: ' + e.getMessage());
+        }
+    }
+
+    @AuraEnabled
+    public static Map<String, Object> createConversation(String name, Boolean isPrivate) {
+        try {
+            Http http = new Http();
+            HttpRequest req = new HttpRequest();
+            name = name.toLowerCase();
+
+            req.setEndpoint('callout:Slack23/conversations.create');
+            req.setMethod('POST');
+            req.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+            Map<String, Object> bodyMap = new Map<String, Object>();
+            bodyMap.put('name', name);
+            if (isPrivate != null) bodyMap.put('is_private', isPrivate);
+
+            String body = JSON.serialize(bodyMap);
+            req.setBody(body);
+
+            HttpResponse res;
+            try {
+                res = http.send(req);
+            } catch (Exception callEx) {
+               
+                System.debug('Slack conversations.create callout failed: ' + ' - ' + callEx.getMessage());
+                throw new AuraHandledException('Callout failed: ' +' - ' + callEx.getMessage());
+            }
+
+            Integer status = res.getStatusCode();
+            String respBody = res.getBody();
+            System.debug('Slack conversations.create response status=' + status + ' body=' + respBody);
+
+            if (status != 200) {
+
+                throw new AuraHandledException('Slack API call failed (status ' + status + '): ' + respBody);
+            }
+
+           
+            Map<String, Object> slackResp = null;
+            try {
+                if (respBody == null || respBody.trim().length() == 0) {
+                    throw new AuraHandledException('Empty response body from Slack conversations.create');
+                }
+                slackResp = (Map<String, Object>) JSON.deserializeUntyped(respBody);
+            } catch (Exception parseEx) {
+               
+                throw new AuraHandledException('Invalid JSON response from Slack conversations.create: ' + parseEx.getMessage() + ' -- body=' + respBody);
+            }
+
+            Boolean ok = slackResp.containsKey('ok') ? (Boolean) slackResp.get('ok') : false;
+            if (!ok) {
+                String err = slackResp.containsKey('error') ? (String) slackResp.get('error') : 'unknown_error';
+               
+                throw new AuraHandledException('Slack error: ' + err + ' -- body=' + respBody);
+            }
+
+            // Return the channel object from the Slack response when available
+            Map<String, Object> out = new Map<String, Object>();
+            if (slackResp.containsKey('channel')) {
+                out.put('channel', (Map<String, Object>) slackResp.get('channel'));
+            }
+            out.put('ok', ok);
+            return out;
+
+        } catch (Exception e) {
+            throw new AuraHandledException('Error creating Slack conversation: ' + e.getMessage());
+        }
+    }
+    
 
     
 

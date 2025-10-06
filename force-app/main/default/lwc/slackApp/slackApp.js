@@ -6,14 +6,16 @@ import uploadFileToSlack from '@salesforce/apex/SlackIntegrationController.uploa
 import sendSlackMessageWithAttachments from '@salesforce/apex/SlackIntegrationController.sendSlackMessageWithAttachments';
 import EditMessage from '@salesforce/apex/SlackIntegrationController.EditMessage';
 import DeleteMessage from '@salesforce/apex/SlackIntegrationController.DeleteMessage';
+import listConversations from '@salesforce/apex/SlackIntegrationController.listConversations';
+
 export default class SlackApp extends LightningElement {
-    @track channels = ['all-metadologie', 'general', 'metadologie-it-collab', 'social'];
+    @track channels = [];
 
     channelIds = {
-        'all-metadologie': 'C09EZJ318QP',
-        'general': 'C09GET2R5AL',
-        'metadologie-it-collab': 'C09FS9470N8',
-        'social': 'C09EZJ32MJT'
+        // 'all-metadologie': 'C09EZJ318QP',
+        // 'general': 'C09GET2R5AL',
+        // 'metadologie-it-collab': 'C09FS9470N8',
+        // 'social': 'C09EZJ32MJT'
     };
 
     @track showChannels = true;
@@ -24,35 +26,92 @@ export default class SlackApp extends LightningElement {
     @track pendingAttachments = [];
     @track editingMessageId = null;
     @track editingText = '';
+
     selectedFile;
-    // pagination
     nextCursor = null;
     hasMore = false;
     pageLimit = 5;
 
+
     toggleChannels() {
         this.showChannels = !this.showChannels;
     }
+     
+     connectedCallback() {
+    this.loadChannels();
+     }
 
-    async handleChannelClick(event) {
-        const label = event.target.dataset.name || event.target.innerText;
+    async loadChannels() {
+         try {
+    const chanList = await listConversations();
+           this.channelIds = {};
+          this.channels = [];
+          chanList.forEach(ch => {
+              this.channelIds[ch.name] = ch.id;
+               this.channels.push(ch.name);
+           });
+           if (this.channels.length > 0) {
+              this.activeChannel = this.channels[0];
+              this.loadMessages();
+           }
+       } catch (err) {
+          console.error('Error loading channels', err);
+       }
+    }
+
+    handleChannelClick(event) {
+        // event may be a CustomEvent from sidebar or a DOM event; normalize
+        const label = (event && event.detail && event.detail.name) ? event.detail.name : (event.target ? (event.target.dataset.name || event.target.innerText) : null);
+        if (!label) return;
         const channelName = label.replace('#', '').trim();
         this.activeChannel = channelName;
+        // reset message state so renderedCallback/loadMessages fetch fresh history
         this.messages = [];
         this.nextCursor = null;
         this.hasMore = false;
-
-        const channelId = this.channelIds[channelName];
-        if (!channelId) {
-            console.error('Missing channel ID mapping for', channelName);
-            return;
+        this._loadedFor = null;
+        const channelId = this.channelIds ? this.channelIds[this.activeChannel] : null;
+        if (channelId) {
+            this.loadMessages(channelId, null);
+            // ensure scroll listener is setup after first render
+            setTimeout(() => this.setupScrollListener(), 0);
         }
+    }
 
-        await this.loadMessages(channelId, null);
-        
-        this.scrollToBottom();
-     
-        this.setupScrollListener();
+    handleShowToast(event) {
+        const d = event.detail || {};
+        const title = d.title || 'Info';
+        const message = d.message || '';
+        const variant = d.variant || 'info';
+        this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
+    }
+
+    handleChannelCreated(event) {
+        const d = event.detail || {};
+        const name = d.name;
+        const channelObj = d.channel;
+        if (!name) return;
+        // append to channels list if missing
+        if (!this.channels.includes(name)) {
+            this.channels = [...this.channels, name];
+        }
+        // if the server returned an id, add to channelIds mapping
+        if (channelObj && channelObj.containsKey && typeof channelObj.containsKey === 'function') {
+            // channelObj is a map (from Apex) - but in JS it will be a plain object.
+        }
+        try {
+            const id = channelObj && channelObj.id ? channelObj.id : null;
+            if (id) {
+                // update mapping
+               this.channelIds = { ...this.channelIds, [name]: id };
+          if (!this.channels.includes(name)) {
+              this.channels = [...this.channels, name];
+           }
+            }
+            this.dispatchEvent(new ShowToastEvent({ title: 'Created', message: 'Channel created: ' + name, variant: 'success' }));
+        } catch (err) {
+            // ignore
+        }
     }
 
     async loadMessages(channelId, cursor) {
@@ -160,6 +219,9 @@ export default class SlackApp extends LightningElement {
     async loadMoreHandler() {
         if (!this.nextCursor) return;
         const channelId = this.channelIds[this.activeChannel];
+        // capture previous scroll height so we can keep viewport stable after prepending
+        const container = this.template.querySelector('.messages');
+        this._previousScrollHeight = container ? container.scrollHeight : null;
         await this.loadMessages(channelId, this.nextCursor);
     }
 
@@ -177,7 +239,8 @@ export default class SlackApp extends LightningElement {
             const el = ev.target;
            
             if (el.scrollTop <= 10 && this.hasMore && !this.loadingMore) {
-      
+                // store previous scroll height so loadMessages can restore viewport
+                this._previousScrollHeight = el.scrollHeight;
                 this.loadMessages(this.channelIds[this.activeChannel], this.nextCursor);
             }
         };
@@ -466,5 +529,6 @@ export default class SlackApp extends LightningElement {
     this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
   }
 
+    
 
 }
